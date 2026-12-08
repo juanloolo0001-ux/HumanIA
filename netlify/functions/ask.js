@@ -1,6 +1,5 @@
-
-export default async (req) => {
-  if (req.method !== "POST") {
+export default async (request) => {
+  if (request.method !== "POST") {
     return new Response(
       JSON.stringify({ error: "Método no permitido" }),
       {
@@ -12,7 +11,7 @@ export default async (req) => {
 
   return new Response(
     JSON.stringify({
-      reply: "¡Hola! Soy HumanIA. Mi servidor ya está conectado. Pronto podré responder tus preguntas."
+      answer: "¡Hola! Soy HumanIA. Mi servidor ya está funcionando. Pronto podré responder tus preguntas."
     }),
     {
       status: 200,
