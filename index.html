@@ -111,12 +111,32 @@
     </div>
 
     <footer>
-      <div class="composer">
-        <textarea
-          id="question"
-          rows="1"
-          placeholder="Escribe tu tarea aquí…">
-        </textarea>
+      
+<div class="composer">
+  <input
+    type="file"
+    id="imageInput"
+    accept="image/*"
+    capture="environment"
+    hidden
+  >
+
+  <button
+    type="button"
+    id="photo"
+    aria-label="Agregar foto"
+    title="Agregar foto"
+  >📷</button>
+
+  <textarea
+    id="question"
+    rows="1"
+    placeholder="Escribe tu tarea aquí…">
+  </textarea>
+
+  <button id="send" aria-label="Enviar">➤</button>
+</div>
+
 
         <button id="send" aria-label="Enviar">➤</button>
       </div>
