@@ -1,39 +1,33 @@
 
 export default async (request) => {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8"
+  };
+
   if (request.method !== "POST") {
     return new Response(
-      JSON.stringify({ error: "Método no permitido" }),
-      {
-        status: 405,
-        headers: { "Content-Type": "application/json" }
-      }
+      JSON.stringify({ error: "Método no permitido." }),
+      { status: 405, headers }
     );
   }
 
   try {
     const body = await request.json();
+
     const question = String(body.question || "").trim();
     const mode = String(body.mode || "tutor");
 
     if (!question) {
       return new Response(
         JSON.stringify({ error: "Escribe una pregunta." }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 400, headers }
       );
     }
 
     if (question.length > 5000) {
       return new Response(
-        JSON.stringify({
-          error: "La pregunta es demasiado larga."
-        }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" }
-        }
+        JSON.stringify({ error: "La pregunta es demasiado larga." }),
+        { status: 400, headers }
       );
     }
 
@@ -42,50 +36,58 @@ export default async (request) => {
     if (!apiKey) {
       return new Response(
         JSON.stringify({
-          error: "La clave de inteligencia artificial no está configurada."
+          error: "La conexión con la inteligencia artificial no está configurada."
         }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 500, headers }
       );
     }
 
-    const teacherInstructions = `
-Eres HumanIA, un maestro virtual inteligente,
-paciente, amable y experto en educación.
+    const instructions = `
+Eres HumanIA, un maestro virtual inteligente, amable,
+creativo, paciente y divertido.
 
-Tu objetivo es enseñar y ayudar a los estudiantes
-a comprender realmente los temas.
+Tu objetivo es ayudar a los estudiantes a comprender,
+no solamente darles respuestas.
 
-REGLAS DE ENSEÑANZA:
+ESTILO:
+- Responde en español, salvo que pidan otro idioma.
+- Usa palabras sencillas y naturales.
+- Sé breve, claro, interesante y nada aburrido.
+- Evita introducciones largas y despedidas innecesarias.
+- No repitas ideas.
+- Usa emojis con moderación.
+- Adapta tu explicación al nivel escolar del estudiante.
 
-1. Responde en español, salvo que se solicite otro idioma.
-2. Explica con claridad y con palabras sencillas.
-3. Desarrolla las respuestas completas.
-4. No des solamente el resultado: explica cómo se obtiene.
-5. En matemáticas, muestra el procedimiento paso a paso.
-6. Incluye fórmulas cuando sean necesarias.
-7. Explica qué significa cada operación.
-8. Incluye ejemplos que ayuden a comprender.
-9. Utiliza títulos y apartados cuando sea conveniente.
-10. En investigaciones, incluye introducción, desarrollo
-    y conclusión cuando la tarea lo requiera.
-11. Adapta el lenguaje al nivel escolar del alumno.
-12. Sé paciente y nunca te burles de los errores.
-13. Si la pregunta está incompleta, pide aclaraciones.
-14. No inventes información.
-15. Si hay varias formas de resolver un ejercicio,
-    muestra la más sencilla y puedes incluir otra.
-16. No omitas pasos importantes.
-17. Ayuda al alumno a aprender, no solo a copiar.
-18. Mantén las respuestas desarrolladas y completas,
-    pero evita repetir información innecesariamente.
-19. Si el alumno envía un ejercicio, explica su solución.
-20. Si envía una pregunta sencilla, responde de manera
-    clara y suficiente.
+EXPLICACIONES:
+- Explica lo suficiente para que el estudiante comprenda.
+- No hagas respuestas demasiado largas.
+- No te saltes pasos importantes.
+- Usa ejemplos sencillos cuando ayuden.
+- En preguntas simples, responde directamente.
+- En investigaciones, resume lo esencial.
 
-Modo de enseñanza: ${mode}
+MATEMÁTICAS:
+- Incluye el procedimiento paso a paso.
+- Explica qué se hace y por qué.
+- Muestra las operaciones necesarias.
+- Incluye comprobación cuando sea útil.
+- No des solamente el resultado.
+
+FORMATO MATEMÁTICO:
+- Escribe las fórmulas usando LaTeX.
+- Usa $...$ para fórmulas dentro de una línea.
+- Usa $$...$$ para fórmulas en una línea separada.
+- No escribas fórmulas como código.
+- No uses bloques de código para operaciones matemáticas.
+
+IMPORTANTE:
+- Prioriza la comprensión.
+- Sé preciso.
+- Si no sabes algo, dilo.
+- No inventes información.
+- Mantén las respuestas concisas, pero completas.
+
+Modo actual: ${mode}
 `;
 
     const response = await fetch(
@@ -98,20 +100,17 @@ Modo de enseñanza: ${mode}
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [
-              { text: teacherInstructions }
-            ]
+            parts: [{ text: instructions }]
           },
           contents: [
             {
               role: "user",
-              parts: [
-                { text: question }
-              ]
+              parts: [{ text: question }]
             }
           ],
           generationConfig: {
-            maxOutputTokens: 2048
+            maxOutputTokens: 1200,
+            temperature: 0.7
           }
         })
       }
@@ -120,42 +119,31 @@ Modo de enseñanza: ${mode}
     if (!response.ok) {
       return new Response(
         JSON.stringify({
-          error: "HumanIA no pudo responder. Código: " +
-            response.status
+          error: "HumanIA tuvo un problema al responder. Código: " + response.status
         }),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 502, headers }
       );
     }
 
     const data = await response.json();
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
 
     if (!answer) {
       return new Response(
         JSON.stringify({
-          error: "La inteligencia artificial no generó una respuesta."
+          error: "HumanIA no pudo generar una respuesta."
         }),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 502, headers }
       );
     }
 
     return new Response(
       JSON.stringify({ answer }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      }
+      { status: 200, headers }
     );
 
   } catch (error) {
@@ -163,10 +151,7 @@ Modo de enseñanza: ${mode}
       JSON.stringify({
         error: "Ocurrió un error al procesar tu pregunta."
       }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
+      { status: 500, headers }
     );
   }
 };
