@@ -1,9 +1,12 @@
 
+
 let mode = 'tarea';
+let currentAnswer = '';
 
 const q = document.querySelector('#question');
 const res = document.querySelector('#result');
 const ans = document.querySelector('#answer');
+const send = document.querySelector('#send');
 
 const modeTexts = {
   tarea: 'Ayuda con tareas',
@@ -29,6 +32,7 @@ document.querySelectorAll('.tile').forEach(t => {
 document.querySelector('#new').addEventListener('click', () => {
   q.value = '';
   ans.textContent = '';
+  currentAnswer = '';
   res.classList.add('hidden');
   q.focus();
 });
@@ -38,13 +42,11 @@ document.querySelector('#send').addEventListener('click', async () => {
 
   if (!question) return;
 
-  const send = document.querySelector('#send');
-
   send.disabled = true;
   send.textContent = '…';
 
   res.classList.remove('hidden');
-  ans.textContent = 'Generando respuesta…';
+  ans.textContent = '✨ HumanIA está preparando tu explicación…';
 
   try {
     const r = await fetch('/.netlify/functions/ask', {
@@ -66,8 +68,34 @@ document.querySelector('#send').addEventListener('click', async () => {
       throw Error(d.error || 'Error');
     }
 
-    ans.textContent = d.answer;
+    currentAnswer = d.answer || '';
+
+    // Mostrar la respuesta
+    ans.textContent = currentAnswer;
+
+    // Convertir las fórmulas matemáticas a formato visual
+    if (typeof renderMathInElement === 'function') {
+      renderMathInElement(ans, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false,
+        ignoredTags: [
+          'script',
+          'noscript',
+          'style',
+          'textarea',
+          'pre',
+          'code'
+        ]
+      });
+    }
+
   } catch (e) {
+    currentAnswer = '';
     ans.textContent =
       'No se pudo conectar con HumanIA. Intenta nuevamente o revisa la configuración del servidor.';
   } finally {
@@ -77,13 +105,18 @@ document.querySelector('#send').addEventListener('click', async () => {
 });
 
 document.querySelector('#copy').addEventListener('click', async () => {
-  await navigator.clipboard.writeText(ans.textContent);
+  try {
+    await navigator.clipboard.writeText(currentAnswer);
 
-  document.querySelector('#copy').textContent = '¡Copiado!';
+    document.querySelector('#copy').textContent = '¡Copiado!';
 
-  setTimeout(() => {
-    document.querySelector('#copy').textContent = 'Copiar';
-  }, 1500);
+    setTimeout(() => {
+      document.querySelector('#copy').textContent = 'Copiar';
+    }, 1500);
+
+  } catch (e) {
+    document.querySelector('#copy').textContent = 'Error al copiar';
+  }
 });
 
 if ('serviceWorker' in navigator) {
