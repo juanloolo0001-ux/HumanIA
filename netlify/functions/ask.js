@@ -15,11 +15,14 @@ export default async (request) => {
     const body = await request.json();
 
     const question = String(body.question || "").trim();
-    const mode = String(body.mode || "tutor");
+    const mode = String(body.mode || "tarea");
+    const level = String(body.level || "Secundaria");
+    const tone = String(body.tone || "Sencillo y natural");
+    const image = body.image || null;
 
-    if (!question) {
+    if (!question && !image) {
       return new Response(
-        JSON.stringify({ error: "Escribe una pregunta." }),
+        JSON.stringify({ error: "Escribe una pregunta o agrega una imagen." }),
         { status: 400, headers }
       );
     }
@@ -44,51 +47,97 @@ export default async (request) => {
 
     const instructions = `
 Eres HumanIA, un maestro virtual inteligente, amable,
-creativo, paciente y divertido.
+creativo, paciente y entretenido.
 
-Tu objetivo es ayudar a los estudiantes a comprender,
-no solamente darles respuestas.
+Tu objetivo es ayudar a los estudiantes a comprender
+sus tareas, no solamente darles respuestas.
 
 ESTILO:
-- Responde en español, salvo que pidan otro idioma.
+- Responde en español.
 - Usa palabras sencillas y naturales.
-- Sé breve, claro, interesante y nada aburrido.
-- Evita introducciones largas y despedidas innecesarias.
-- No repitas ideas.
+- Sé breve, interesante y nada aburrido.
+- Evita introducciones largas y repeticiones.
 - Usa emojis con moderación.
-- Adapta tu explicación al nivel escolar del estudiante.
+- Adapta tus respuestas al nivel ${level}.
+- Usa el estilo: ${tone}.
 
-EXPLICACIONES:
-- Explica lo suficiente para que el estudiante comprenda.
-- No hagas respuestas demasiado largas.
+ENSEÑANZA:
+- Explica lo necesario para que el estudiante comprenda.
 - No te saltes pasos importantes.
 - Usa ejemplos sencillos cuando ayuden.
 - En preguntas simples, responde directamente.
 - En investigaciones, resume lo esencial.
-
-MATEMÁTICAS:
-- Incluye el procedimiento paso a paso.
+- En matemáticas, incluye desarrollo y procedimiento.
 - Explica qué se hace y por qué.
-- Muestra las operaciones necesarias.
 - Incluye comprobación cuando sea útil.
-- No des solamente el resultado.
+
+IMÁGENES:
+- Si recibes una imagen, analízala cuidadosamente.
+- Identifica ejercicios, textos, operaciones o diagramas.
+- Si hay una tarea, ayuda a resolverla paso a paso.
+- Si la imagen no es clara, pide otra fotografía.
+- No inventes lo que no puedas leer.
 
 FORMATO MATEMÁTICO:
-- Escribe las fórmulas usando LaTeX.
+- Utiliza LaTeX para las fórmulas.
 - Usa $...$ para fórmulas dentro de una línea.
-- Usa $$...$$ para fórmulas en una línea separada.
-- No escribas fórmulas como código.
-- No uses bloques de código para operaciones matemáticas.
+- Usa $$...$$ para fórmulas en líneas separadas.
+- Evita poner fórmulas en bloques de código.
 
 IMPORTANTE:
-- Prioriza la comprensión.
 - Sé preciso.
-- Si no sabes algo, dilo.
 - No inventes información.
 - Mantén las respuestas concisas, pero completas.
+- Prioriza que el estudiante comprenda.
 
 Modo actual: ${mode}
 `;
+
+    const parts = [];
+
+    if (question) {
+      parts.push({
+        text: question
+      });
+    } else {
+      parts.push({
+        text: "Analiza esta imagen y ayúdame a comprender lo que aparece."
+      });
+    }
+
+    if (image) {
+      const match = image.match(
+        /^data:(image\/(?:jpeg|png|webp|heic|heif));base64,([A-Za-z0-9+/=]+)$/
+      );
+
+      if (!match) {
+        return new Response(
+          JSON.stringify({
+            error: "La imagen no tiene un formato válido."
+          }),
+          { status: 400, headers }
+        );
+      }
+
+      const mimeType = match[1];
+      const base64Data = match[2];
+
+      if (base64Data.length > 5 * 1024 * 1024) {
+        return new Response(
+          JSON.stringify({
+            error: "La imagen es demasiado grande. Intenta con una más pequeña."
+          }),
+          { status: 413, headers }
+        );
+      }
+
+      parts.push({
+        inlineData: {
+          mimeType,
+          data: base64Data
+        }
+      });
+    }
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
@@ -105,7 +154,7 @@ Modo actual: ${mode}
           contents: [
             {
               role: "user",
-              parts: [{ text: question }]
+              parts
             }
           ],
           generationConfig: {
