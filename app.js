@@ -1,12 +1,17 @@
 
 
+
 let mode = 'tarea';
 let currentAnswer = '';
+let selectedImage = null;
+let imageData = null;
 
 const q = document.querySelector('#question');
 const res = document.querySelector('#result');
 const ans = document.querySelector('#answer');
 const send = document.querySelector('#send');
+const imageInput = document.querySelector('#imageInput');
+const photoButton = document.querySelector('#photo');
 
 const modeTexts = {
   tarea: 'Ayuda con tareas',
@@ -15,6 +20,7 @@ const modeTexts = {
   explicacion: 'Explicar un tema paso a paso'
 };
 
+// Seleccionar modo
 document.querySelectorAll('.tile').forEach(t => {
   t.addEventListener('click', () => {
     mode = t.dataset.mode;
@@ -29,24 +35,106 @@ document.querySelectorAll('.tile').forEach(t => {
   });
 });
 
+// Abrir galería o cámara
+photoButton.addEventListener('click', () => {
+  imageInput.click();
+});
+
+// Seleccionar imagen
+imageInput.addEventListener('change', () => {
+  const file = imageInput.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    alert('Selecciona una imagen válida.');
+    return;
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    alert('La imagen debe pesar menos de 8 MB.');
+    imageInput.value = '';
+    return;
+  }
+
+  selectedImage = file;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    imageData = reader.result;
+
+    let preview = document.querySelector('#imagePreview');
+
+    if (!preview) {
+      preview = document.createElement('div');
+      preview.id = 'imagePreview';
+      preview.style.margin = '10px 0';
+      preview.style.position = 'relative';
+
+      const img = document.createElement('img');
+      img.id = 'previewImg';
+      img.style.maxWidth = '130px';
+      img.style.maxHeight = '130px';
+      img.style.borderRadius = '12px';
+      img.style.objectFit = 'contain';
+
+      const remove = document.createElement('button');
+      remove.textContent = '✕';
+      remove.type = 'button';
+      remove.title = 'Quitar imagen';
+      remove.style.marginLeft = '8px';
+
+      remove.addEventListener('click', () => {
+        selectedImage = null;
+        imageData = null;
+        imageInput.value = '';
+        preview.remove();
+      });
+
+      preview.appendChild(img);
+      preview.appendChild(remove);
+
+      document.querySelector('.composer').before(preview);
+    }
+
+    document.querySelector('#previewImg').src = imageData;
+  };
+
+  reader.readAsDataURL(file);
+});
+
+// Nueva consulta
 document.querySelector('#new').addEventListener('click', () => {
   q.value = '';
   ans.textContent = '';
   currentAnswer = '';
   res.classList.add('hidden');
+
+  selectedImage = null;
+  imageData = null;
+  imageInput.value = '';
+
+  const preview = document.querySelector('#imagePreview');
+  if (preview) preview.remove();
+
   q.focus();
 });
 
-document.querySelector('#send').addEventListener('click', async () => {
+// Enviar pregunta e imagen
+send.addEventListener('click', async () => {
   const question = q.value.trim();
 
-  if (!question) return;
+  if (!question && !imageData) {
+    alert('Escribe una pregunta o agrega una imagen.');
+    return;
+  }
 
   send.disabled = true;
   send.textContent = '…';
 
   res.classList.remove('hidden');
-  ans.textContent = '✨ HumanIA está preparando tu explicación…';
+  ans.textContent = '✨ HumanIA está analizando tu tarea…';
 
   try {
     const r = await fetch('/.netlify/functions/ask', {
@@ -58,7 +146,8 @@ document.querySelector('#send').addEventListener('click', async () => {
         question,
         mode,
         level: document.querySelector('#level').value,
-        tone: document.querySelector('#tone').value
+        tone: document.querySelector('#tone').value,
+        image: imageData
       })
     });
 
@@ -69,11 +158,8 @@ document.querySelector('#send').addEventListener('click', async () => {
     }
 
     currentAnswer = d.answer || '';
-
-    // Mostrar la respuesta
     ans.textContent = currentAnswer;
 
-    // Convertir las fórmulas matemáticas a formato visual
     if (typeof renderMathInElement === 'function') {
       renderMathInElement(ans, {
         delimiters: [
@@ -97,13 +183,14 @@ document.querySelector('#send').addEventListener('click', async () => {
   } catch (e) {
     currentAnswer = '';
     ans.textContent =
-      'No se pudo conectar con HumanIA. Intenta nuevamente o revisa la configuración del servidor.';
+      'No se pudo conectar con HumanIA. Intenta nuevamente.';
   } finally {
     send.disabled = false;
     send.textContent = '➤';
   }
 });
 
+// Copiar respuesta
 document.querySelector('#copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(currentAnswer);
@@ -119,6 +206,7 @@ document.querySelector('#copy').addEventListener('click', async () => {
   }
 });
 
+// Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js');
