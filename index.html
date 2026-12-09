@@ -1,19 +1,131 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#6654e8"><link rel="manifest" href="manifest.json"><title>HumanIA</title><link rel="stylesheet" href="style.css"></head>
-<body><div class="app">
-<header><div class="brand"><span class="logo">✦</span><div>HumanIA<small>Tu asistente escolar</small></div></div><button id="new" class="round" title="Nueva consulta">＋</button></header>
-<div class="content">
-<div class="intro"><div class="orb">✦</div><h1>¡Hola! 👋</h1><p>¿Qué tarea vamos a resolver hoy?</p></div>
-<div class="tiles">
-<button class="tile" data-mode="tarea"><span>📚</span><b>Ayuda con tareas</b><small>Comprende y resuelve</small></button>
-<button class="tile" data-mode="trabajo"><span>📝</span><b>Crear un trabajo</b><small>Introducción y conclusión</small></button>
-<button class="tile" data-mode="redaccion"><span>✍️</span><b>Redacción natural</b><small>Textos claros y sencillos</small></button>
-<button class="tile" data-mode="explicacion"><span>💡</span><b>Explícame un tema</b><small>Paso a paso</small></button>
-</div>
-<section class="panel"><div class="paneltitle">Personaliza tu respuesta</div>
-<label for="level">Nivel escolar</label><select id="level"><option>Secundaria</option><option>Primaria</option><option>Preparatoria</option><option>General</option></select>
-<label for="tone">Cómo quieres que escriba</label><select id="tone"><option>Sencillo y natural</option><option>Breve</option><option>Detallado</option><option>Formal</option></select></section>
-<section id="result" class="result hidden"><div class="resultbar"><b>Respuesta de HumanIA</b><button id="copy">Copiar</button></div><div id="answer"></div></section>
-</div>
-<footer><div class="composer"><textarea id="question" rows="1" placeholder="Escribe tu tarea aquí…"></textarea><button id="send" aria-label="Enviar">➤</button></div><p>HumanIA puede equivocarse. Revisa y aprende de las respuestas.</p></footer>
-</div><script src="app.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6654e8">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+
+  <title>HumanIA</title>
+
+  <!-- Renderizador de fórmulas matemáticas -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
+  >
+
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js">
+  </script>
+
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js">
+  </script>
+
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <header>
+      <div class="brand">
+        <span class="logo">✦</span>
+        <div>
+          HumanIA
+          <small>Tu asistente escolar</small>
+        </div>
+      </div>
+
+      <button id="new" class="round" title="Nueva consulta">＋</button>
+    </header>
+
+    <div class="content">
+
+      <div class="intro">
+        <div class="orb">✦</div>
+        <h1>¡Hola! 👋</h1>
+        <p>¿Qué tarea vamos a resolver hoy?</p>
+      </div>
+
+      <div class="tiles">
+        <button class="tile" data-mode="tarea">
+          <span>📚</span>
+          <b>Ayuda con tareas</b>
+          <small>Comprende y resuelve</small>
+        </button>
+
+        <button class="tile" data-mode="trabajo">
+          <span>📝</span>
+          <b>Crear un trabajo</b>
+          <small>Introducción y conclusión</small>
+        </button>
+
+        <button class="tile" data-mode="redaccion">
+          <span>✍️</span>
+          <b>Redacción natural</b>
+          <small>Textos claros y sencillos</small>
+        </button>
+
+        <button class="tile" data-mode="explicacion">
+          <span>💡</span>
+          <b>Explícame un tema</b>
+          <small>Paso a paso</small>
+        </button>
+      </div>
+
+      <section class="panel">
+        <div class="paneltitle">Personaliza tu respuesta</div>
+
+        <label for="level">Nivel escolar</label>
+        <select id="level">
+          <option>Secundaria</option>
+          <option>Primaria</option>
+          <option>Preparatoria</option>
+          <option>General</option>
+        </select>
+
+        <label for="tone">Cómo quieres que escriba</label>
+        <select id="tone">
+          <option>Sencillo y natural</option>
+          <option>Breve</option>
+          <option>Detallado</option>
+          <option>Formal</option>
+        </select>
+      </section>
+
+      <section id="result" class="result hidden">
+        <div class="resultbar">
+          <b>Respuesta de HumanIA</b>
+          <button id="copy">Copiar</button>
+        </div>
+
+        <div id="answer"></div>
+      </section>
+
+    </div>
+
+    <footer>
+      <div class="composer">
+        <textarea
+          id="question"
+          rows="1"
+          placeholder="Escribe tu tarea aquí…">
+        </textarea>
+
+        <button id="send" aria-label="Enviar">➤</button>
+      </div>
+
+      <p>
+        HumanIA puede equivocarse. Revisa y aprende de las respuestas.
+      </p>
+    </footer>
+
+  </div>
+</body>
+</html>
