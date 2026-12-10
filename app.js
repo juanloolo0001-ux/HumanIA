@@ -137,7 +137,7 @@ send.addEventListener('click', async () => {
   ans.textContent = '✨ HumanIA está analizando tu tarea…';
 
   try {
-    const r = await fetch('/.netlify/functions/ask', {
+    const r = await fetch('https://divine-boat-a8d5.juanloolo0001.workers.dev/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
